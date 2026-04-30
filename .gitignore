@@ -1,0 +1,15 @@
+.DS_Store
+*.log
+*.pid
+*.zip
+
+__pycache__/
+*.pyc
+
+bridge/.state/
+bridge/__pycache__/
+snapshots/
+
+.bridge.log
+.bridge.pid
+.bridge.screen.log

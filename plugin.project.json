@@ -1,0 +1,9 @@
+{
+  "name": "StudioAgentBridge",
+  "tree": {
+    "$className": "Folder",
+    "StudioAgentBridge": {
+      "$path": "plugin/src/StudioAgentBridge.server.luau"
+    }
+  }
+}
