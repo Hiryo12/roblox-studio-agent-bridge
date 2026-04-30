@@ -7,6 +7,10 @@ commands.
 Use it only on a machine you control. Do not expose the bridge server to the
 public internet, a shared network interface, or an untrusted tunneling service.
 
+Browser-originated POST requests are accepted only from loopback origins such as
+`localhost` and `127.0.0.1`. Normal CLI requests and Roblox Studio plugin polls
+do not use browser origins and continue to work locally.
+
 Destructive commands are intentionally guarded:
 
 - `delete_instance` requires `confirm = "DELETE"`.

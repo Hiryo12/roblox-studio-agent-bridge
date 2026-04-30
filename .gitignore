@@ -2,6 +2,7 @@
 *.log
 *.pid
 *.zip
+*.bak
 
 __pycache__/
 *.pyc

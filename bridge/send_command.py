@@ -13,7 +13,7 @@ from typing import Any
 
 
 DEFAULT_URL = "http://127.0.0.1:37641"
-CLIENT_VERSION = "0.4.1"
+CLIENT_VERSION = "0.4.2"
 PROTOCOL_VERSION = 3
 
 SERVICE_NAMES = {
@@ -72,10 +72,10 @@ SCRIPT_EXTENSIONS = (
 )
 
 
-def post_json(url: str, payload: dict[str, Any]) -> dict[str, Any]:
+def post_json(url: str, payload: dict[str, Any], path: str = "/enqueue") -> dict[str, Any]:
     data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
-        f"{url}/enqueue",
+        f"{url}{path}",
         data=data,
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -108,6 +108,20 @@ def wait_for_result(url: str, command_id: str, timeout: float) -> dict[str, Any]
         time.sleep(0.25)
 
     raise TimeoutError(f"Timed out waiting for command result: {command_id}")
+
+
+def wait_for_plugin_poll(url: str, timeout: float) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+
+    while time.monotonic() < deadline:
+        status = get_json(url, "/status")
+
+        if status.get("pluginPolling"):
+            return status
+
+        time.sleep(0.25)
+
+    raise TimeoutError("Timed out waiting for the Studio plugin to poll the bridge")
 
 
 def value_color(values: list[int]) -> dict[str, Any]:
@@ -756,6 +770,18 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("status")
     subparsers.add_parser("doctor")
 
+    subparsers.add_parser("server-status", help="Show bridge server status without enqueueing a Studio command.")
+    wait_plugin = subparsers.add_parser("wait-plugin", help="Wait until the Studio plugin is polling the bridge.")
+    wait_plugin.add_argument("--timeout", dest="plugin_timeout", type=float)
+    subparsers.add_parser("list-queue", help="Show pending local bridge commands.")
+    list_results = subparsers.add_parser("list-results", help="Show recent local bridge results.")
+    list_results.add_argument("--limit", type=int, default=20)
+    wait_result = subparsers.add_parser("wait-result", help="Wait for a specific command result by id.")
+    wait_result.add_argument("id")
+    wait_result.add_argument("--timeout", dest="result_timeout", type=float)
+    subparsers.add_parser("clear-queue", help="Clear pending local bridge commands.")
+    subparsers.add_parser("clear-results", help="Clear local bridge result history.")
+
     snapshot = subparsers.add_parser("snapshot")
     snapshot.add_argument("--path", default="game")
     snapshot.add_argument("--max-depth", type=int, default=4)
@@ -945,6 +971,75 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+
+    if args.command == "server-status":
+        try:
+            print(json.dumps(get_json(args.url, "/status"), indent=2))
+        except urllib.error.URLError as error:
+            print(f"Failed to reach bridge server: {error}", file=sys.stderr)
+            return 1
+
+        return 0
+
+    if args.command == "wait-plugin":
+        timeout = args.plugin_timeout if args.plugin_timeout is not None else args.timeout
+
+        try:
+            status = wait_for_plugin_poll(args.url, timeout)
+        except (TimeoutError, urllib.error.URLError) as error:
+            print(f"Failed to detect Studio plugin: {error}", file=sys.stderr)
+            return 1
+
+        print(json.dumps(status, indent=2))
+        return 0
+
+    if args.command == "list-queue":
+        try:
+            print(json.dumps(get_json(args.url, "/queue"), indent=2))
+        except urllib.error.URLError as error:
+            print(f"Failed to reach bridge server: {error}", file=sys.stderr)
+            return 1
+
+        return 0
+
+    if args.command == "list-results":
+        try:
+            print(json.dumps(get_json(args.url, "/results", {"limit": str(args.limit)}), indent=2))
+        except urllib.error.URLError as error:
+            print(f"Failed to reach bridge server: {error}", file=sys.stderr)
+            return 1
+
+        return 0
+
+    if args.command == "wait-result":
+        timeout = args.result_timeout if args.result_timeout is not None else args.timeout
+
+        try:
+            print(json.dumps(wait_for_result(args.url, args.id, timeout), indent=2))
+        except (TimeoutError, urllib.error.URLError) as error:
+            print(f"Failed to find command result: {error}", file=sys.stderr)
+            return 1
+
+        return 0
+
+    if args.command == "clear-queue":
+        try:
+            print(json.dumps(post_json(args.url, {}, "/admin/clear-queue"), indent=2))
+        except urllib.error.URLError as error:
+            print(f"Failed to reach bridge server: {error}", file=sys.stderr)
+            return 1
+
+        return 0
+
+    if args.command == "clear-results":
+        try:
+            print(json.dumps(post_json(args.url, {}, "/admin/clear-results"), indent=2))
+        except urllib.error.URLError as error:
+            print(f"Failed to reach bridge server: {error}", file=sys.stderr)
+            return 1
+
+        return 0
+
     command = command_from_args(args)
 
     envelope = {

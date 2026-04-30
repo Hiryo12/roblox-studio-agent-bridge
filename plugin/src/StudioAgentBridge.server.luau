@@ -6,7 +6,7 @@ local LogService = game:GetService("LogService")
 local RunService = game:GetService("RunService")
 local StudioService = game:GetService("StudioService")
 
-local PLUGIN_VERSION = "0.4.1"
+local PLUGIN_VERSION = "0.4.2"
 local PROTOCOL_VERSION = 3
 local BRIDGE_URL = "http://127.0.0.1:37641"
 local POLL_INTERVAL_SECONDS = 0.5

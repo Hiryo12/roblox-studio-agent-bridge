@@ -5,10 +5,14 @@ Local bridge for driving Roblox Studio through a Studio plugin.
 ## Windows Quick Start
 
 1. Install Python 3.
-2. Copy `StudioAgentBridge.rbxm` into the Roblox Studio local Plugins folder.
+2. Double-click `install_plugin_windows.bat`, or install the plugin manually:
+   ```bat
+   python bridge\install_plugin.py
+   ```
 3. Restart Roblox Studio.
 4. Double-click `run_bridge_windows.bat` and keep that window open.
 5. Allow Roblox Studio plugin access to `http://127.0.0.1:37641` if prompted.
+6. Optional: double-click `check_bridge_windows.bat` to verify the server and plugin.
 
 Verify the connection:
 
@@ -16,12 +20,14 @@ Verify the connection:
 python bridge\send_command.py --wait doctor
 ```
 
-The result should include `pluginVersion = "0.4.1"`.
+The result should include `pluginVersion = "0.4.2"`.
 
 ## macOS/Linux Quick Start
 
 ```sh
+python3 bridge/install_plugin.py
 python3 bridge/server.py
+python3 bridge/send_command.py wait-plugin
 python3 bridge/send_command.py --wait doctor
 ```
 
@@ -50,7 +56,11 @@ python3 bridge/server.py
 
 ```sh
 python3 bridge/send_command.py --wait ping
+python3 bridge/send_command.py server-status
+python3 bridge/send_command.py wait-plugin
 python3 bridge/send_command.py --wait doctor
+python3 bridge/send_command.py list-queue
+python3 bridge/send_command.py list-results --limit 10
 python3 bridge/send_command.py --wait --output snapshots/place.json snapshot --path game --max-depth 3
 python3 bridge/send_command.py --dry-run create-part --name PreviewOnly
 python3 bridge/send_command.py --wait get-tree --path game --max-depth 2
@@ -64,9 +74,22 @@ python3 bridge/send_command.py --wait find-instances --root StarterPlayer --name
 python3 bridge/send_command.py --dry-run sync-project --project ../roblox-codex-demo/default.project.json
 python3 bridge/send_command.py --wait sync-project --project ../roblox-codex-demo/default.project.json
 python3 bridge/send_command.py --wait get-logs --limit 25
+python3 bridge/send_command.py clear-queue
+python3 bridge/send_command.py clear-results
 python3 bridge/send_command.py --wait play-test --duration 3 --log-limit 100
 python3 bridge/send_command.py --wait create-basic-gui --name RNGGui --button-text Roll
 ```
+
+## Package for Sharing
+
+Build the plugin, then create a ZIP package:
+
+```sh
+rojo build plugin.project.json -o StudioAgentBridge.rbxm
+python3 bridge/make_release_zip.py
+```
+
+Windows users can double-click `make_release_zip_windows.bat`.
 
 When duplicate names exist, qualify a path segment with a class name:
 
@@ -75,6 +98,18 @@ python3 bridge/send_command.py --wait get-children --path 'StarterPlayer.Starter
 ```
 
 ## Supported Commands
+
+Local bridge utility commands:
+
+- `server-status`
+- `wait-plugin`
+- `list-queue`
+- `list-results`
+- `wait-result`
+- `clear-queue`
+- `clear-results`
+
+Studio commands:
 
 - `ping`
 - `status`
